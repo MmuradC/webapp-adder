@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Web Apps</title>
+<style>
+:root {
+  --primary:#6750A4; --on-primary:#FFFFFF;
+  --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --surface:#FEF7FF; --surface-dim:#DED8E1;
+  --container-lowest:#FFFFFF; --container-low:#F7F2FA;
+  --container:#F3EDF7; --container-high:#ECE6F0;
+  --on-surface:#1D1B20; --on-surface-variant:#49454F;
+  --outline:#79747E; --outline-variant:#CAC4D0;
+  --error:#B3261E; --error-container:#F9DEDC; --on-error-container:#410E0B;
+  --inverse-surface:#322F35; --inverse-on-surface:#F5EFF7;
+  --shadow:0 1px 2px rgba(0,0,0,.30), 0 2px 6px 2px rgba(0,0,0,.15);
+  --radius-xl:28px; --radius-l:16px; --radius-m:12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary:#D0BCFF; --on-primary:#381E72;
+    --primary-container:#4F378B; --on-primary-container:#EADDFF;
+    --surface:#141218; --surface-dim:#141218;
+    --container-lowest:#0F0D13; --container-low:#1D1B20;
+    --container:#211F26; --container-high:#2B2930;
+    --on-surface:#E6E0E9; --on-surface-variant:#CAC4D0;
+    --outline:#938F99; --outline-variant:#49454F;
+    --error:#F2B8B5; --error-container:#8C1D18; --on-error-container:#F9DEDC;
+    --inverse-surface:#E6E0E9; --inverse-on-surface:#313033;
+  }
+}
+html.light {
+  --primary:#6750A4; --on-primary:#FFFFFF;
+  --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --surface:#FEF7FF; --container-lowest:#FFFFFF; --container-low:#F7F2FA;
+  --container:#F3EDF7; --container-high:#ECE6F0;
+  --on-surface:#1D1B20; --on-surface-variant:#49454F;
+  --outline:#79747E; --outline-variant:#CAC4D0;
+  --inverse-surface:#322F35; --inverse-on-surface:#F5EFF7;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: "Roboto", "Google Sans", "Noto Sans", -apple-system, system-ui, sans-serif;
+  font-size: 15px;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+.appbar {
+  height: 64px; display: flex; align-items: center; gap: 12px;
+  padding: 0 8px 0 20px;
+  background: var(--container);
+  -webkit-app-region: drag;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand svg { width: 28px; height: 28px; fill: var(--primary); }
+.brand span { font-size: 22px; font-weight: 500; letter-spacing: .1px; }
+.spacer { flex: 1; }
+.icon-btn {
+  -webkit-app-region: no-drag;
+  width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--on-surface-variant);
+  display: grid; place-items: center; cursor: pointer;
+  position: relative; overflow: hidden;
+}
+.icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+.icon-btn svg { width: 22px; height: 22px; fill: currentColor; }
+main { height: calc(100% - 64px); overflow-y: auto; padding: 24px 20px 96px; }
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+h2 { font-size: 16px; font-weight: 500; margin: 0; letter-spacing: .15px; }
+
+.card {
+  background: var(--container-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-xl);
+  padding: 24px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.field { position: relative; }
+.field input {
+  width: 100%; height: 56px; padding: 0 16px;
+  background: transparent; color: var(--on-surface);
+  border: 1px solid var(--outline); border-radius: 4px;
+  font: inherit; font-size: 16px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.field input:hover { border-color: var(--on-surface); }
+.field input:focus { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.field label {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  padding: 0 4px; background: var(--container-low);
+  color: var(--on-surface-variant); font-size: 16px;
+  pointer-events: none; transition: all .12s ease;
+}
+.field input:focus + label,
+.field input:not(:placeholder-shown) + label {
+  top: 0; font-size: 12px; transform: translateY(-50%);
+}
+.field input:focus + label { color: var(--primary); }
+.row { display: flex; align-items: center; gap: 16px; }
+.row .grow { flex: 1; }
+.switch { position: relative; display: inline-flex; width: 52px; height: 32px; flex: none; }
+.switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch .track {
+  position: absolute; inset: 0; border-radius: 16px;
+  background: var(--container-high); border: 2px solid var(--outline);
+  transition: background .15s, border-color .15s;
+}
+.switch .thumb {
+  position: absolute; top: 8px; left: 8px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--outline);
+  transition: all .15s ease;
+}
+.switch input:checked ~ .track { background: var(--primary); border-color: var(--primary); }
+.switch input:checked ~ .thumb { left: 24px; width: 24px; height: 24px; top: 4px; background: var(--on-primary); }
+.filled {
+  align-self: flex-start;
+  border: 0; border-radius: 20px; height: 40px; padding: 0 24px;
+  background: var(--primary); color: var(--on-primary);
+  font: inherit; font-weight: 500; letter-spacing: .1px;
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: box-shadow .15s, filter .15s;
+}
+.filled:hover { box-shadow: var(--shadow); filter: brightness(1.06); }
+.filled:disabled { background: color-mix(in srgb, var(--on-surface) 12%, transparent); color: color-mix(in srgb, var(--on-surface) 38%, transparent); cursor: default; box-shadow: none; }
+.text-btn {
+  align-self: flex-start; border: 0; background: transparent;
+  color: var(--primary); font: inherit; font-weight: 500;
+  height: 40px; padding: 0 12px; border-radius: 20px; cursor: pointer;
+}
+.text-btn:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.preview { display: none; align-items: center; gap: 14px; }
+.preview.on { display: flex; }
+.preview img { width: 44px; height: 44px; border-radius: 10px; background: var(--container-high); }
+.preview .p-name { font-weight: 500; }
+.preview .p-url { color: var(--on-surface-variant); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 520px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px; border-radius: 8px;
+  font-size: 12px; background: var(--container-high); color: var(--on-surface-variant);
+}
+.chip.warn { background: var(--error-container); color: var(--on-error-container); }
+.section-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.count:not(:empty) {
+  background: var(--container-high); color: var(--on-surface-variant);
+  font-size: 12px; font-weight: 500; min-width: 22px; text-align: center;
+  padding: 2px 7px; border-radius: 11px;
+}
+
+.item {
+  display: flex; align-items: center; gap: 16px;
+  padding: 12px 16px; border-radius: var(--radius-l);
+  background: var(--container-low); border: 1px solid transparent;
+  transition: background .15s, border-color .15s;
+}
+.item:hover { background: var(--container); border-color: var(--outline-variant); }
+.item img, .item .fallback {
+  width: 40px; height: 40px; border-radius: 10px; flex: none;
+  background: var(--primary-container); color: var(--on-primary-container);
+  display: grid; place-items: center; font-weight: 500;
+}
+.item .meta { flex: 1; min-width: 0; }
+.item .title { font-weight: 500; margin-bottom: 2px; }
+.item .sub { color: var(--on-surface-variant); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .actions { display: flex; gap: 4px; }
+.empty {
+  padding: 36px 20px; text-align: center; color: var(--on-surface-variant);
+  border: 1px dashed var(--outline-variant); border-radius: var(--radius-l);
+}
+.banner {
+  display: none; gap: 12px; align-items: flex-start;
+  background: var(--error-container); color: var(--on-error-container);
+  border-radius: var(--radius-l); padding: 16px;
+  font-size: 14px;
+}
+.banner.on { display: flex; }
+.banner code { background: color-mix(in srgb, var(--on-error-container) 12%, transparent); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+#snackbar {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px);
+  min-width: 320px; max-width: 620px; padding: 14px 18px;
+  border-radius: 8px; background: var(--inverse-surface); color: var(--inverse-on-surface);
+  box-shadow: var(--shadow); font-size: 14px;
+  opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s;
+  display: flex; align-items: center; gap: 12px;
+}
+#snackbar.on { opacity: 1; transform: translate(-50%, 0); }
+#snackbar.error { background: var(--error); color: #fff; }
+.ripple {
+  position: absolute; border-radius: 50%; transform: scale(0);
+  background: currentColor; opacity: .22; animation: rip .5s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes rip { to { transform: scale(2.6); opacity: 0; } }
+.hint { color: var(--on-surface-variant); font-size: 13px; margin-bottom: 4px; }
+.kbd-row { display: flex; align-items: center; gap: 8px; }
+.kbd {
+  font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px;
+  background: var(--container-high); color: var(--on-surface);
+  border: 1px solid var(--outline-variant); border-radius: 6px; padding: 3px 8px;
+}
+.kbd-desc { color: var(--on-surface-variant); font-size: 13px; margin-left: 6px; }
+::-webkit-scrollbar { width: 10px; }
+::-webkit-scrollbar-thumb { background: var(--outline-variant); border-radius: 5px; }
+</style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h7v2H6v14h12V9h2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Zm14.5-.9a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8ZM11 10h2v5h-2v-5Zm-3.5 1.5h9v2h-9v-2Z"/></svg>
+      <span>Web Apps</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="theme" title="Toggle theme">
+      <svg viewBox="0 0 24 24"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm0-16v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn" id="close" title="Close">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="banner" id="banner">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:currentColor;flex:none"><path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V8h2v5Z"/></svg>
+        <div>Firefox runtime is missing. Run <code>firefoxpwa runtime install</code> once, then reopen.</div>
+      </div>
+
+      <section class="card">
+        <h2>New web app</h2>
+        <div class="field">
+          <input id="url" placeholder=" " spellcheck="false" autocomplete="off" />
+          <label for="url">Website URL</label>
+        </div>
+        <div class="preview" id="preview">
+          <img id="p-icon" alt="" />
+          <div style="min-width:0">
+            <div class="p-name" id="p-name"></div>
+            <div class="p-url" id="p-url"></div>
+          </div>
+          <div class="spacer"></div>
+          <span class="chip" id="p-chip"></span>
+        </div>
+        <div class="field">
+          <input id="name" placeholder=" " spellcheck="false" autocomplete="off" />
+          <label for="name">App name (optional)</label>
+        </div>
+        <div class="row">
+          <div class="grow">
+            <div>Hide titlebar</div>
+            <div style="color:var(--on-surface-variant);font-size:13px">Removes the Firefox toolbar completely (userChrome.css)</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="autohide" checked />
+            <span class="track"></span><span class="thumb"></span>
+          </label>
+        </div>
+        <button class="filled" id="install">Install</button>
+      </section>
+
+
+      <section>
+        <div class="section-head">
+          <h2>Installed</h2>
+          <span class="count" id="count"></span>
+        </div>
+        <div id="list"></div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Keyboard shortcuts</h2>
+          <span class="count">bar hidden</span>
+        </div>
+        <div class="card" style="gap:12px;padding:20px 24px">
+          <div class="hint">With the titlebar hidden these replace the missing toolbar buttons.</div>
+          <div class="kbd-row"><span class="kbd">F5</span><span class="kbd">Ctrl+R</span><span class="kbd-desc">Reload the page (use this if the server was down)</span></div>
+          <div class="kbd-row"><span class="kbd">Alt+←</span><span class="kbd">Alt+→</span><span class="kbd-desc">Back / forward</span></div>
+          <div class="kbd-row"><span class="kbd">Ctrl++</span><span class="kbd">Ctrl+−</span><span class="kbd-desc">Zoom in / out · Ctrl+0 resets</span></div>
+          <div class="kbd-row"><span class="kbd">F12</span><span class="kbd">Ctrl+Shift+I</span><span class="kbd-desc">Developer tools (opens a separate window)</span></div>
+          <div class="kbd-row"><span class="kbd">Ctrl+J</span><span class="kbd">Ctrl+P</span><span class="kbd-desc">Downloads / print dialogs</span></div>
+          <div class="kbd-row"><span class="kbd">F11</span><span class="kbd">Ctrl+Shift+A</span><span class="kbd-desc">Fullscreen / add-ons manager</span></div>
+          <div class="kbd-row"><span class="kbd">Ctrl+L</span><span class="kbd-desc">Focus the hidden URL bar — invisible, but typing then Enter works</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="snackbar"></div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

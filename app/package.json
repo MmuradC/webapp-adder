@@ -1,0 +1,7 @@
+{
+  "name": "web-apps",
+  "version": "1.0.0",
+  "description": "Install any website as a desktop app (Material 3 UI for firefoxpwa)",
+  "main": "main.js",
+  "private": true
+}

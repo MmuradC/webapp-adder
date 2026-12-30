@@ -1,0 +1,26 @@
+# Recipe to submit to https://gitlab.com/fdroid/fdroiddata as
+# metadata/io.github.mmuradc.webapps.yml, once the android-v1.0.0 tag is on GitHub.
+Categories:
+  - Internet
+License: MIT
+AuthorName: MmuradC
+SourceCode: https://github.com/MmuradC/webapp-adder
+IssueTracker: https://github.com/MmuradC/webapp-adder/issues
+
+AutoName: Web Apps
+
+RepoType: git
+Repo: https://github.com/MmuradC/webapp-adder.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: android-v1.0.0  # replace with the tag's full commit hash
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^android-v
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

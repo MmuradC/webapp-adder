@@ -1,0 +1,9 @@
+Bir site adresi yazın; Web Apps onu kendi adı ve simgesiyle ana ekranınıza eklesin. Her web uygulaması kendi penceresinde açılır ve son uygulamalar ekranında ayrı görünür.
+
+* Adı ve simgeyi sitenin manifest dosyasından okur
+* Manifest'i olmayan sitelerle ve yerel ağdaki kendi sunucularınızla da çalışır
+* İsteğe bağlı araç çubuğu: yenileme ve tarayıcıda açma
+* Dosya yükleme, indirme ve tam ekran video
+* İzleme ve reklam yok; istediği tek izin internet
+
+Siteler Android System WebView içinde çalışır ve çerezleri paylaşır. Anlık bildirim, kamera, mikrofon ve konum desteklenmez.

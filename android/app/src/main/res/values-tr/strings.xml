@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Web Apps</string>
+    <string name="new_app">Yeni web uygulaması</string>
+    <string name="url_hint">Site adresi</string>
+    <string name="name_hint">Uygulama adı (isteğe bağlı)</string>
+    <string name="hide_toolbar">Araç çubuğunu gizle</string>
+    <string name="add">Ekle</string>
+    <string name="adding">Ekleniyor…</string>
+    <string name="installed">Yüklü</string>
+    <string name="empty">Henüz web uygulaması yok. Yukarıya bir adres yazıp Ekle\'ye basın.</string>
+    <string name="checking">Site denetleniyor…</string>
+    <string name="manifest_found">Manifest bulundu · %1$s</string>
+    <string name="no_manifest">Manifest yok, düz site olarak eklenecek · %1$s</string>
+    <string name="preview_failed">Site okunamadı: %1$s</string>
+    <string name="bad_url">Bu geçerli bir adrese benzemiyor.</string>
+    <string name="added">%1$s eklendi.</string>
+    <string name="pin">Ana ekrana ekle</string>
+    <string name="pin_unsupported">Ana ekran uygulamanız simge eklemeyi desteklemiyor. Uygulamayı bu listeden açın.</string>
+    <string name="remove">Kaldır</string>
+    <string name="remove_title">%1$s kaldırılsın mı?</string>
+    <string name="remove_message">Ana ekrandaki simge çalışmaz olur, simgeyi kendiniz silin. Web uygulamaları çerezleri paylaştığı için oturumlar korunur.</string>
+    <string name="app_removed">Bu web uygulaması kaldırıldı.</string>
+    <string name="reload">Yenile</string>
+    <string name="open_browser">Tarayıcıda aç</string>
+    <string name="load_failed">Sayfa yüklenemedi</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="no_handler">Bunu açabilecek bir uygulama yok.</string>
+    <string name="downloading">İndiriliyor…</string>
+    <string name="download_unsupported">Bu indirme türü desteklenmiyor.</string>
+</resources>

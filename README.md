@@ -48,6 +48,20 @@ Enter the site URL. When the name field is left empty the name from the manifest
 the site's hostname) is used. The installed app appears in your launcher under
 firefoxpwa's name.
 
+## Android
+
+`android/` is a separate Android app for the same job. It does not use `firefoxpwa`: sites
+open in the system WebView, each with its own home screen icon and recents entry.
+
+```bash
+cd android
+./gradlew assembleDebug
+```
+
+Needs JDK 17 and the Android SDK (platform 36); runs on Android 8.0 and later. Web push,
+camera, microphone and location are not supported, and some sign-in pages (Google, for
+example) refuse to run in a WebView. All web apps share one set of cookies.
+
 ## How it works
 
 - The page is fetched and its `<link rel="manifest">` is located.
@@ -55,8 +69,8 @@ firefoxpwa's name.
   The Electron version can generate a manifest for sites that do not have one.
 - With the titlebar option enabled, `user.js` and `userChrome.css` are written to the
   default firefoxpwa profile (`~/.local/share/firefoxpwa/profiles/…`). Turning the option
-  off removes them; the Electron version only touches its own lines and keeps any other
-  content in those files.
+  off removes them. Only the tool's own lines are touched; other content in those files
+  is kept.
 - Installed apps are read from `~/.local/share/firefoxpwa/config.json`.
 
 ## Limits

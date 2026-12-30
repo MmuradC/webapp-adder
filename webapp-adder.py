@@ -34,6 +34,13 @@ UA = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
 AUTOHIDE_CSS = """#titlebar{height:4px;overflow:hidden;transition:height .15s ease}
 #titlebar:hover{height:34px}
 """
+# Written by the Electron version (app/main.js); replaced when switching front ends.
+ELECTRON_CSS = (
+    "#titlebar, #TabsToolbar, #nav-bar, #toolbar-menubar, #PersonalToolbar "
+    "{ display: none !important; }\n"
+    "#browser, #appcontent { margin-top: 0 !important; }\n"
+)
+STYLESHEETS_PREF = "toolkit.legacyUserProfileCustomizations.stylesheets"
 
 
 # --------------------------------------------------------------------------
@@ -43,32 +50,42 @@ def normalize(url: str):
     url = (url or "").strip()
     if not url:
         return None
-    if not urlparse(url).scheme:
+    if "://" not in url:  # urlparse() reads "localhost:8080" as a scheme
         url = "http://" + url
     return url
 
 
-def fetch(url: str, timeout: int = 12) -> str:
+def fetch(url: str, timeout: int = 12):
+    """Return (body, final_url) after redirects."""
     req = Request(url, headers={"User-Agent": UA})
     with urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", "replace")
+        return resp.read().decode("utf-8", "replace"), resp.geturl()
 
 
 def find_manifest(doc_url: str):
-    """Return (manifest_url, manifest_dict) by parsing the page's <link>."""
-    html = fetch(doc_url)
+    """Return (doc_url, manifest_url, manifest_dict) from the page's <link>."""
+    html, final_url = fetch(doc_url)
     tag = re.search(r"<link[^>]+rel=[\"']?manifest[^>]*>", html, re.I)
     if not tag:
         raise RuntimeError(
             "No <link rel=\"manifest\"> found. The site is not a web app, "
             "or the page needs JS to render."
         )
-    href = re.search(r"href=[\"']([^\"']+)[\"']", tag.group(0), re.I)
+    href = re.search(
+        r"""\shref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))""", tag.group(0), re.I
+    )
     if not href:
         raise RuntimeError("Manifest <link> has no href.")
-    manifest_url = urljoin(doc_url, href.group(1))
+    manifest_url = urljoin(final_url, href.group(1) or href.group(2) or href.group(3))
+    # The document URL must share the manifest's origin (http -> https redirects).
+    old, new = urlparse(doc_url), urlparse(final_url)
+    if (old.scheme, old.netloc) != (new.scheme, new.netloc):
+        if old.hostname == new.hostname:
+            doc_url = old._replace(scheme=new.scheme, netloc=new.netloc).geturl()
+        else:
+            doc_url = final_url
     try:
-        return manifest_url, json.loads(fetch(manifest_url))
+        return doc_url, manifest_url, json.loads(fetch(manifest_url)[0])
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Manifest at {manifest_url} is not JSON ({exc}).")
 
@@ -117,28 +134,49 @@ def installed_apps():
     return sorted(out, key=lambda row: row[1].lower())
 
 
-def apply_autohide(enabled: bool):
-    pdir = default_profile_dir()
-    css_dir = os.path.join(pdir, "chrome")
-    user_js = os.path.join(pdir, "user.js")
-    css = os.path.join(css_dir, "userChrome.css")
-    if enabled:
-        os.makedirs(css_dir, exist_ok=True)
-        # user.js, not prefs.js: Firefox rewrites prefs.js on exit.
-        with open(user_js, "w", encoding="utf-8") as fh:
-            fh.write(
-                'user_pref("toolkit.legacyUserProfileCustomizations'
-                '.stylesheets",true);\n'
-            )
-        with open(css, "w", encoding="utf-8") as fh:
-            fh.write(AUTOHIDE_CSS)
-    else:
-        for path in (user_js, css):
-            try:
-                os.remove(path)
-            except FileNotFoundError:
-                pass
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
 
+
+def write_or_remove(path, text):
+    if text.strip():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    elif os.path.exists(path):
+        os.remove(path)
+
+
+def apply_autohide(enabled: bool):
+    """Add or remove only our own lines; keep other content in both files."""
+    pdir = default_profile_dir()
+    # user.js, not prefs.js: Firefox rewrites prefs.js on exit.
+    user_js = os.path.join(pdir, "user.js")
+    user_chrome = os.path.join(pdir, "chrome", "userChrome.css")
+
+    css = read_text(user_chrome)
+    for block in (AUTOHIDE_CSS, ELECTRON_CSS):
+        css = css.replace(block, "")
+    js = "".join(
+        line
+        for line in read_text(user_js).splitlines(keepends=True)
+        if f'"{STYLESHEETS_PREF}"' not in line
+    )
+
+    if enabled:
+        if js and not js.endswith("\n"):
+            js += "\n"
+        write_or_remove(user_js, f'{js}user_pref("{STYLESHEETS_PREF}",true);\n')
+        write_or_remove(user_chrome, AUTOHIDE_CSS + css)
+    else:
+        # Someone else's userChrome.css still needs the pref.
+        if not css.strip():
+            write_or_remove(user_js, js)
+        write_or_remove(user_chrome, css)
 
 
 # --------------------------------------------------------------------------
@@ -320,7 +358,7 @@ class Window(Gtk.ApplicationWindow):
 
         def work():
             try:
-                manifest_url, manifest = find_manifest(url)
+                doc_url, manifest_url, manifest = find_manifest(url)
             except Exception as exc:  # noqa: BLE001
                 GLib.idle_add(self.finish, f"Could not read the page: {exc}")
                 return
@@ -329,7 +367,7 @@ class Window(Gtk.ApplicationWindow):
                 name
                 or manifest.get("name")
                 or manifest.get("short_name")
-                or urlparse(url).hostname
+                or urlparse(doc_url).hostname
             )
             GLib.idle_add(self.set_status, f"Installing {app_name}…")
             rc, out = firefoxpwa(
@@ -337,7 +375,7 @@ class Window(Gtk.ApplicationWindow):
                 "install",
                 manifest_url,
                 "--document-url",
-                url,
+                doc_url,
                 "--name",
                 app_name,
             )

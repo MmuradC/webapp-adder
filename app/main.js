@@ -15,6 +15,10 @@ const AUTOHIDE_CSS =
   '#titlebar, #TabsToolbar, #nav-bar, #toolbar-menubar, #PersonalToolbar ' +
   '{ display: none !important; }\n' +
   '#browser, #appcontent { margin-top: 0 !important; }\n';
+// Written by the GTK version (webapp-adder.py); replaced when switching front ends.
+const GTK_CSS =
+  '#titlebar{height:4px;overflow:hidden;transition:height .15s ease}\n' +
+  '#titlebar:hover{height:34px}\n';
 const STYLESHEETS_PREF = 'toolkit.legacyUserProfileCustomizations.stylesheets';
 
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
@@ -158,7 +162,7 @@ function applyAutohide(enabled) {
   const userJs = path.join(dir, 'user.js');
   const userChrome = path.join(dir, 'chrome', 'userChrome.css');
 
-  const css = readText(userChrome).replace(AUTOHIDE_CSS, '');
+  const css = readText(userChrome).replace(AUTOHIDE_CSS, '').replace(GTK_CSS, '');
   const js = readText(userJs)
     .split('\n')
     .filter((line) => !line.includes(`"${STYLESHEETS_PREF}"`))

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Web Apps</string>
+    <string name="new_app">New web app</string>
+    <string name="url_hint">Website URL</string>
+    <string name="name_hint">App name (optional)</string>
+    <string name="hide_toolbar">Hide toolbar</string>
+    <string name="add">Add</string>
+    <string name="adding">Adding…</string>
+    <string name="installed">Installed</string>
+    <string name="empty">No web apps yet. Enter a URL above and press Add.</string>
+    <string name="checking">Checking the site…</string>
+    <string name="manifest_found">Manifest found · %1$s</string>
+    <string name="no_manifest">No manifest, will be added as a plain site · %1$s</string>
+    <string name="preview_failed">Could not read the site: %1$s</string>
+    <string name="bad_url">That does not look like a URL.</string>
+    <string name="added">Added %1$s.</string>
+    <string name="pin">Add to home screen</string>
+    <string name="pin_unsupported">Your launcher does not support adding icons. Open the app from this list.</string>
+    <string name="remove">Remove</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_message">Its home screen icon stops working; delete the icon yourself. Sign-ins are kept because web apps share cookies.</string>
+    <string name="app_removed">This web app was removed.</string>
+    <string name="reload">Reload</string>
+    <string name="open_browser">Open in browser</string>
+    <string name="load_failed">Could not load the page</string>
+    <string name="retry">Retry</string>
+    <string name="no_handler">No app can open this.</string>
+    <string name="downloading">Downloading…</string>
+    <string name="download_unsupported">This kind of download is not supported.</string>
+</resources>

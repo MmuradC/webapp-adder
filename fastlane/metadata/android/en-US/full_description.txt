@@ -1,0 +1,9 @@
+Enter a site address and Web Apps adds it to your home screen with its own name and icon. Each web app opens in its own window and has its own entry in the recents screen.
+
+* Reads the name and icon from the site's web app manifest
+* Also works for sites without a manifest, and for self-hosted sites on a local network
+* Optional toolbar with reload and open-in-browser buttons
+* File upload, downloads and full screen video
+* No tracking, no ads; the internet permission is the only one
+
+Sites run in the Android System WebView and share one set of cookies. Web push notifications, camera, microphone and location are not supported.

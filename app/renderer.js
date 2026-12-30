@@ -1,7 +1,8 @@
 const $ = (id) => document.getElementById(id);
 const wa = window.api;  // 'api' is taken by contextBridge
 let state = { runtime: false, apps: [] };
-let previewData = null;
+let previewJob = null;  // { url, promise } for the URL being previewed
+let autoName = '';      // name filled in from a preview, not typed by the user
 let snackTimer = null;
 let previewTimer = null;
 
@@ -85,8 +86,9 @@ function renderList() {
     const actions = document.createElement('div');
     actions.className = 'actions';
     actions.appendChild(iconButton('Open', ICONS.open, async () => {
-      await wa.launch(app.id);
       snack(`Opening ${app.name}…`);
+      const res = await wa.launch(app.id);
+      if (!res.ok) snack(res.message || `Could not open ${app.name}.`, true);
     }));
     actions.appendChild(iconButton('Remove', ICONS.remove, async () => {
       const res = await wa.remove(app.id);
@@ -116,36 +118,56 @@ async function refresh() {
 }
 
 function resetPreview() {
-  previewData = null;
+  previewJob = null;
   $('preview').className = 'preview';
 }
 
-async function runPreview() {
+// Resolves to the preview of the URL currently in the field, or null if it failed.
+// Repeated calls for the same URL share one request.
+function runPreview() {
   const url = $('url').value.trim();
+  if (previewJob && previewJob.url === url) return previewJob.promise;
   resetPreview();
-  if (!url) return;
-  const res = await wa.preview(url);
+  // Drop a name we filled in for the previous URL, but keep one the user typed.
+  if (autoName && $('name').value === autoName) $('name').value = '';
+  autoName = '';
+  if (!url) return Promise.resolve(null);
+  const job = { url };
+  previewJob = job;
+  job.promise = loadPreview(job);
+  return job.promise;
+}
+
+async function loadPreview(job) {
+  const res = await wa.preview(job.url);
+  if (previewJob !== job) return res.ok ? res.data : null;  // a newer URL took over
   if (!res.ok) {
+    previewJob = null;
     snack(res.message, true);
-    return;
+    return null;
   }
-  previewData = res.data;
-  $('p-name').textContent = previewData.name;
-  $('p-url').textContent = previewData.url;
+  showPreview(res.data);
+  return res.data;
+}
+
+function showPreview(data) {
+  $('p-name').textContent = data.name;
+  $('p-url').textContent = data.url;
   const chip = $('p-chip');
-  chip.textContent = previewData.installable ? 'manifest found' : 'no manifest · generated';
-  chip.className = previewData.installable ? 'chip' : 'chip warn';
+  chip.textContent = data.installable ? 'manifest found' : 'no manifest · generated';
+  chip.className = data.installable ? 'chip' : 'chip warn';
   const img = $('p-icon');
-  if (previewData.icon) {
-    img.src = previewData.icon;
+  if (data.icon) {
+    img.src = data.icon;
     img.style.display = '';
   } else {
     img.removeAttribute('src');
     img.style.display = 'none';
   }
   $('preview').className = 'preview on';
-  if (!$('name').value.trim() && previewData.name) {
-    $('name').value = previewData.name;
+  if (!$('name').value.trim() && data.name) {
+    $('name').value = data.name;
+    autoName = data.name;
   }
 }
 
@@ -163,9 +185,11 @@ $('install').addEventListener('click', async () => {
   if (!url) { snack('Enter a URL first.', true); return; }
   button.disabled = true;
   button.textContent = 'Installing…';
+  clearTimeout(previewTimer);
+  const data = await runPreview();
   const res = await wa.install({
-    url: previewData ? previewData.url : url,
-    manifestUrl: previewData ? previewData.manifestUrl : null,
+    url: data ? data.url : url,
+    manifestUrl: data ? data.manifestUrl : null,
     name: $('name').value.trim(),
     autohide: $('autohide').checked,
   });

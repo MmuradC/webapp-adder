@@ -3,7 +3,6 @@
 const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs');
-const http = require('http');
 const os = require('os');
 const path = require('path');
 
@@ -16,6 +15,7 @@ const AUTOHIDE_CSS =
   '#titlebar, #TabsToolbar, #nav-bar, #toolbar-menubar, #PersonalToolbar ' +
   '{ display: none !important; }\n' +
   '#browser, #appcontent { margin-top: 0 !important; }\n';
+const STYLESHEETS_PREF = 'toolkit.legacyUserProfileCustomizations.stylesheets';
 
 app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
 
@@ -36,12 +36,12 @@ function profileDir() {
   return path.join(PWA, 'profiles', ulid || '00000000000000000000000000');
 }
 
-function run(args, input) {
+function run(args, { input, timeout = 180000 } = {}) {
   return new Promise((resolve) => {
     const child = execFile(
       'firefoxpwa',
       args,
-      { timeout: 180000, maxBuffer: 4 * 1024 * 1024 },
+      { timeout, maxBuffer: 4 * 1024 * 1024 },
       (err, stdout, stderr) => {
         resolve({ ok: !err, out: `${stdout || ''}${stderr || ''}`.trim() });
       }
@@ -72,27 +72,44 @@ function normalize(raw) {
 async function get(url, asJson) {
   const res = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow' });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
-  return asJson ? res.json() : res.text();
+  return { body: await (asJson ? res.json() : res.text()), url: res.url || url };
 }
 
 async function preview(rawUrl) {
-  const url = normalize(rawUrl);
+  let url = normalize(rawUrl);
   if (!url) throw new Error('That does not look like a URL.');
 
-  const html = await get(url, false);
+  const page = await get(url, false);
+  const html = page.body;
   const tag = html.match(/<link[^>]+rel=["']?manifest["']?[^>]*>/i);
   let manifestUrl = null;
   let manifest = {};
 
   if (tag) {
-    const href = tag[0].match(/href=["']([^"']+)["']/i);
+    const href = tag[0].match(/\shref\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/i);
     if (href) {
-      manifestUrl = new URL(href[1], url).href;
+      manifestUrl = new URL(href[1] || href[2] || href[3], page.url).href;
       try {
-        manifest = await get(manifestUrl, true);
+        manifest = (await get(manifestUrl, true)).body || {};
       } catch {
         manifestUrl = null;
       }
+    }
+  }
+
+  // The document URL must share the manifest's origin, so follow redirects such as
+  // http -> https. Without a manifest, leave the site alone unless the host matches:
+  // the redirect may just be an external login page.
+  const requested = new URL(url);
+  const final = new URL(page.url);
+  if (final.origin !== requested.origin) {
+    if (final.hostname === requested.hostname) {
+      final.pathname = requested.pathname;
+      final.search = requested.search;
+      final.hash = requested.hash;
+      url = final.href;
+    } else if (manifestUrl) {
+      url = final.href;
     }
   }
 
@@ -111,23 +128,57 @@ async function preview(rawUrl) {
   };
 }
 
-
-function serveManifest(manifest) {
-  return new Promise((resolve, reject) => {
-    const srv = http.createServer((req, res) => {
-      res.writeHead(200, { 'Content-Type': 'application/manifest+json' });
-      res.end(JSON.stringify(manifest));
-    });
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      resolve({ srv, url: `http://127.0.0.1:${srv.address().port}/manifest.webmanifest` });
-    });
-  });
+// A data: URL keeps working after install, so firefoxpwa can re-read it on update.
+function manifestDataUrl(manifest) {
+  const body = Buffer.from(JSON.stringify(manifest)).toString('base64');
+  return `data:application/manifest+json;base64,${body}`;
 }
 
-async function install({ url, manifestUrl, name, autohide }) {
+function readText(file) {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return '';
+    throw err;
+  }
+}
+
+function writeOrRemove(file, text) {
+  if (text.trim()) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  } else {
+    fs.rmSync(file, { force: true });
+  }
+}
+
+// Adds or removes only our own lines; other user.js / userChrome.css content is kept.
+function applyAutohide(enabled) {
+  const dir = profileDir();
+  const userJs = path.join(dir, 'user.js');
+  const userChrome = path.join(dir, 'chrome', 'userChrome.css');
+
+  const css = readText(userChrome).replace(AUTOHIDE_CSS, '');
+  const js = readText(userJs)
+    .split('\n')
+    .filter((line) => !line.includes(`"${STYLESHEETS_PREF}"`))
+    .join('\n');
+
+  if (enabled) {
+    const gap = js && !js.endsWith('\n') ? '\n' : '';
+    writeOrRemove(userJs, `${js}${gap}user_pref("${STYLESHEETS_PREF}",true);\n`);
+    writeOrRemove(userChrome, AUTOHIDE_CSS + css);
+  } else {
+    // Someone else's userChrome.css still needs the pref.
+    if (!css.trim()) writeOrRemove(userJs, js);
+    writeOrRemove(userChrome, css);
+  }
+}
+
+async function install({ url: rawUrl, manifestUrl, name, autohide }) {
+  const url = normalize(rawUrl);
+  if (!url) return { ok: false, message: 'That does not look like a URL.' };
   let manifest = manifestUrl;
-  let transient = null;
 
   if (!manifest) {
     const host = new URL(url).hostname;
@@ -140,24 +191,18 @@ async function install({ url, manifestUrl, name, autohide }) {
       background_color: '#ffffff',
       theme_color: '#ffffff',
     };
-    transient = await serveManifest(generated);
-    manifest = transient.url;
+    manifest = manifestDataUrl(generated);
   }
 
   const args = ['site', 'install', manifest, '--document-url', url];
   if (name) args.push('--name', name);
   const result = await run(args);
-  if (transient) transient.srv.close();
   if (!result.ok) return { ok: false, message: result.out || 'firefoxpwa failed.' };
 
-  if (autohide) {
-    const dir = profileDir();
-    fs.mkdirSync(path.join(dir, 'chrome'), { recursive: true });
-    fs.writeFileSync(
-      path.join(dir, 'user.js'),
-      'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets",true);\n'
-    );
-    fs.writeFileSync(path.join(dir, 'chrome', 'userChrome.css'), AUTOHIDE_CSS);
+  try {
+    applyAutohide(autohide);
+  } catch (err) {
+    return { ok: true, message: `Installed, but the titlebar setting failed: ${err.message}` };
   }
 
   const id = (result.out.match(/Web app installed:\s*(\w+)/) || [])[1] || '';
@@ -201,12 +246,12 @@ ipcMain.handle('install', async (_e, payload) => {
   }
 });
 ipcMain.handle('remove', async (_e, id) => {
-  const res = await run(['site', 'uninstall', id], 'y\n');
+  const res = await run(['site', 'uninstall', id], { input: 'y\n' });
   return { ok: res.ok, message: res.ok ? 'Removed.' : res.out };
 });
 ipcMain.handle('launch', async (_e, id) => {
-  await run(['site', 'launch', id]);
-  return { ok: true };
+  const res = await run(['site', 'launch', id], { timeout: 0 });
+  return { ok: res.ok, message: res.ok ? '' : res.out || 'firefoxpwa failed.' };
 });
 
 function createWindow() {

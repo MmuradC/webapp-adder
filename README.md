@@ -13,7 +13,7 @@ The repository has two front ends for the same job:
 | Toolkit | GTK4 / PyGObject, one Python file | Electron, Material 3 UI |
 | Dependencies | Python 3, `python-gobject`, `gtk4` | Node.js, Electron |
 | Manifest preview (name, description, icon) | no | yes |
-| Site without a manifest | error | temporary manifest is served locally |
+| Site without a manifest | error | manifest is generated |
 | Titlebar | auto-hide: 4 px strip that expands on hover | hidden completely |
 | Installed apps list | Launch, Remove | Launch, Remove |
 
@@ -55,7 +55,8 @@ firefoxpwa's name.
   The Electron version can generate a manifest for sites that do not have one.
 - With the titlebar option enabled, `user.js` and `userChrome.css` are written to the
   default firefoxpwa profile (`~/.local/share/firefoxpwa/profiles/…`). Turning the option
-  off removes those two files.
+  off removes them; the Electron version only touches its own lines and keeps any other
+  content in those files.
 - Installed apps are read from `~/.local/share/firefoxpwa/config.json`.
 
 ## Limits
